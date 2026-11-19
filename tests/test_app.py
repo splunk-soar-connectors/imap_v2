@@ -121,6 +121,24 @@ def test_asset_rejects_mailbox_line_breaks():
         )
 
 
+@pytest.mark.parametrize("field", ["first_run_max_emails", "max_emails"])
+@pytest.mark.parametrize("value", [0, -1, -50])
+def test_asset_rejects_non_positive_email_limits(field, value):
+    with pytest.raises(ValidationError, match="positive integer"):
+        imap_app.Asset(
+            server="mail.example.com",
+            username="user",
+            **{field: value},
+        )
+
+
+@pytest.mark.parametrize("field", ["first_run_max_emails", "max_emails"])
+def test_asset_accepts_positive_email_limits(field):
+    asset = imap_app.Asset(server="mail.example.com", username="user", **{field: 1})
+
+    assert getattr(asset, field) == 1
+
+
 def test_get_email_is_not_read_only():
     assert imap_app.get_email.meta.read_only is False
 
