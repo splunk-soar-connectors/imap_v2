@@ -75,6 +75,7 @@ def poll_runtime(monkeypatch, mocker):
         paths=[],
         events=[],
         payloads=[],
+        creation_keys=[],
         reject_upload=None,
         reject_finding=None,
         reservation_fails=False,
@@ -127,6 +128,7 @@ def poll_runtime(monkeypatch, mocker):
     mocker.patch.object(app.soar_client.attachments, "upload_file", side_effect=upload)
     context.bridge = bridge
     helper = mocker.patch.object(imap_app, "ImapHelper").return_value
+    helper._uidvalidity = "123"
     helper._get_email_data.side_effect = lambda uid: (email_message(uid), None)
     context.helper = helper
 
@@ -140,6 +142,7 @@ def poll_runtime(monkeypatch, mocker):
         assert context.events.count("upload") == len(context.ids)
         context.events.append("create")
         context.payloads.append(payload)
+        context.creation_keys.append(payload["source_event_guid"])
         uid = email_uid(payload)
         if uid == context.reject_finding:
             return httpx2.Response(503, text=ES_TOKEN)
@@ -346,6 +349,23 @@ def test_manual_poll_does_not_advance_scheduled_checkpoint(poll_runtime):
     assert imap_app.on_es_poll(OnESPollParams(container_count=1))
     assert state.get_all() == original
     assert result().get_summary()["created"] == 1
+
+
+def test_imap_source_key_survives_manual_poll_and_changes_with_uidvalidity(
+    poll_runtime,
+):
+    helper = poll_runtime.helper
+    helper._get_email_ids_to_process.return_value = ([1], [])
+    assert imap_app.on_es_poll(OnESPollParams())
+    assert imap_app.on_es_poll(OnESPollParams(container_count=1))
+    first, manual = poll_runtime.creation_keys
+    assert first is not None
+    assert manual == first
+
+    helper._uidvalidity = "124"
+    assert imap_app.on_es_poll(OnESPollParams())
+    assert helper._get_email_ids_to_process.call_args.args[1] == 1
+    assert poll_runtime.creation_keys[-1] != first
 
 
 def assert_secret_free(logs):
