@@ -970,6 +970,15 @@ class Asset(BaseAsset):
     def validate_folder(cls, folder: str) -> str:
         return _validate_mailbox(folder)
 
+    @field_validator("first_run_max_emails", "max_emails")
+    @classmethod
+    def validate_email_limit(cls, limit: int) -> int:
+        # Limits become UID slice bounds, where zero or negative values select
+        # most or all of the mailbox instead of none.
+        if limit < 1:
+            raise ValueError("Maximum emails to poll must be a positive integer")
+        return limit
+
 
 app = App(
     name="IMAP v2",
