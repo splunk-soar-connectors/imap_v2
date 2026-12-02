@@ -1035,6 +1035,7 @@ class ImapHelper:
         self.soar = soar
         self.asset = asset
         self._imap_conn = None
+        self._uidvalidity: str | None = None
         self._oauth_client = None
         self._folder_name = None
         self._is_hex = False
@@ -1212,6 +1213,14 @@ class ImapHelper:
             )
 
         logger.info(IMAP_SELECTED_FOLDER.format(folder=self._folder_name))
+        if for_es_poll:
+            _, values = self._imap_conn.response("UIDVALIDITY")
+            if not values or values[0] is None:
+                raise PollingError("mailbox")
+            try:
+                self._uidvalidity = _validate_imap_uid(values[0].decode())
+            except (ValueError, UnicodeError):
+                raise PollingError("mailbox") from None
 
     def _get_email_data(self, muuid, folder=None, is_diff=False):
         """Get email data from IMAP server"""
@@ -1525,7 +1534,22 @@ def on_es_poll(
 
     state = asset.ingest_state
     is_poll_now = params.is_manual_poll()
-    lower_id = state.get("es_next_muid", 1)
+    folder = "INBOX" if asset.folder.upper() == "INBOX" else asset.folder
+    identity_scope = [asset.server.lower(), asset.username, folder, helper._uidvalidity]
+    mailbox_scope = json.dumps(identity_scope)
+    previous_scope = state.get("es_mailbox_scope")
+    mailbox_changed = previous_scope is not None and mailbox_scope != previous_scope
+    if mailbox_changed and not is_poll_now:
+        # UIDs and their checkpoint only apply to the selected mailbox generation.
+        for field in (
+            "es_next_muid",
+            "es_pending_email_uids",
+            "es_failed_muid_retries",
+        ):
+            state.pop(field, None)
+    if not is_poll_now and helper._uidvalidity is not None:
+        state["es_mailbox_scope"] = mailbox_scope
+    lower_id = 1 if mailbox_changed else state.get("es_next_muid", 1)
 
     if is_poll_now:
         max_emails = (
@@ -1616,6 +1640,8 @@ def on_es_poll(
 
         # Stage the cursor before yielding so the SDK can checkpoint each batch.
         if finding is not None:
+            if helper._uidvalidity is not None:
+                finding.source_record_id = json.dumps([*identity_scope, int(email_id)])
             yield finding
 
     if failed_ids:
