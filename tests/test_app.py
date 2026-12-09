@@ -47,6 +47,54 @@ def _asset(**overrides):
     return SimpleNamespace(**values)
 
 
+@pytest.mark.parametrize(
+    ("password_config", "expected_message"),
+    [
+        pytest.param(
+            {},
+            "Password is required for Basic authentication.",
+            id="missing-password",
+        ),
+        pytest.param(
+            {"password": ""},
+            "Password is required for Basic authentication.",
+            id="blank-password",
+        ),
+        pytest.param(
+            {"password": "test-password"},  # pragma: allowlist secret
+            "IMAP Basic login failed. Check the username and password.",
+            id="rejected-login",
+        ),
+    ],
+)
+def test_basic_connectivity_reports_expected_failures(
+    mocker, password_config, expected_message
+):
+    asset = imap_app.Asset(
+        server="mail.example.com", username="test-user", use_ssl=True, **password_config
+    )
+    app = imap_app.app
+    mocker.patch.object(app, "_asset", asset, create=True)
+    add_result = mocker.patch.object(app.actions_manager, "add_result")
+    add_exception = mocker.patch.object(app.actions_manager, "add_exception")
+    connect = mocker.patch.object(imap_app.imaplib, "IMAP4_SSL")
+    mocker.patch.object(imap_app.socket, "setdefaulttimeout")
+    login = connect.return_value.login
+    login.side_effect = imap_app.imaplib.IMAP4.error("Rejected test-password")
+
+    assert not app.get_actions()["test_connectivity"]()
+
+    result = add_result.call_args.args[0]
+    assert not result.get_status()
+    assert result.get_message().endswith(expected_message)
+    assert "test-password" not in result.get_message()
+    add_exception.assert_not_called()
+    if asset.password:
+        login.assert_called_once_with(asset.username, asset.password)
+    else:
+        connect.assert_not_called()
+
+
 def test_starttls_failure_prevents_login(mocker):
     connection = MagicMock()
     connection.starttls.side_effect = imap_app.imaplib.IMAP4.error("TLS not supported")

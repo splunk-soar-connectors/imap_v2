@@ -1100,6 +1100,8 @@ class ImapHelper:
         timeout=60,
         read_only=True,
         for_es_poll=False,
+        *,
+        for_connectivity_test=False,
     ):
         """Connect to the IMAP server"""
         is_oauth = self.asset.auth_type == "OAuth"
@@ -1167,6 +1169,15 @@ class ImapHelper:
                 and not isinstance(e, imaplib.IMAP4.abort)
             ):
                 raise PollingError("authentication") from None
+            if (
+                for_connectivity_test
+                and not is_oauth
+                and isinstance(e, imaplib.IMAP4.error)
+                and not isinstance(e, imaplib.IMAP4.abort)
+            ):
+                raise ActionFailure(
+                    "IMAP Basic login failed. Check the username and password."
+                ) from None
             raise Exception(
                 IMAP_GENERAL_ERROR_MESSAGE.format(IMAP_ERROR_LOGGING_IN_TO_SERVER, e)
             ) from None
@@ -1362,6 +1373,9 @@ class ImapHelper:
 @app.test_connectivity()
 def test_connectivity(soar: SOARClient, asset: Asset) -> None:
     """Test connectivity to IMAP server"""
+    if asset.auth_type == "Basic" and not asset.password:
+        raise ActionFailure("Password is required for Basic authentication.")
+
     access_token = None
     if asset.auth_type == "OAuth":
         redirect_uri = app.get_webhook_url("result")
@@ -1417,7 +1431,7 @@ def test_connectivity(soar: SOARClient, asset: Asset) -> None:
 
     helper = ImapHelper(soar, asset)
     try:
-        helper._connect_to_server(access_token=access_token)
+        helper._connect_to_server(access_token=access_token, for_connectivity_test=True)
         soar.set_message(IMAP_SUCCESS_CONNECTIVITY_TEST)
         logger.info(IMAP_SUCCESS_CONNECTIVITY_TEST)
     except Exception as e:
