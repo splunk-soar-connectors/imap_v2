@@ -1434,8 +1434,6 @@ def test_connectivity(soar: SOARClient, asset: Asset) -> None:
         helper._connect_to_server(access_token=access_token, for_connectivity_test=True)
         soar.set_message(IMAP_SUCCESS_CONNECTIVITY_TEST)
         logger.info(IMAP_SUCCESS_CONNECTIVITY_TEST)
-    except ActionFailure:
-        raise
     except Exception as e:
         error_msg = f"{IMAP_ERROR_CONNECTIVITY_TEST}: {e!s}"
         soar.set_message(error_msg)
