@@ -44,9 +44,7 @@ def poll_runtime(monkeypatch, mocker):
     state = {}
     mocker.patch.object(app.actions_manager, "load_state", side_effect=state.copy)
     mocker.patch.object(app.actions_manager, "save_state", side_effect=state.update)
-    asset._ingest_state = AssetState(
-        app.actions_manager, "ingest", "1", encrypted=False
-    )
+    asset._ingest_state = AssetState(app.actions_manager, "ingest", "1", encrypted=False)
     monkeypatch.setattr(app, "_asset", asset, raising=False)
     monkeypatch.setattr(app, "_es_ingest_config", {"es_security_domain": "threat"})
     mocker.patch.object(app.actions_manager, "add_result")
@@ -55,12 +53,8 @@ def poll_runtime(monkeypatch, mocker):
         "save_container",
         side_effect=AssertionError("SOAR container call"),
     )
-    mocker.patch.object(
-        app.soar_client, "get", side_effect=AssertionError("SOAR REST call")
-    )
-    mocker.patch.object(
-        app.soar_client, "post", side_effect=AssertionError("SOAR REST call")
-    )
+    mocker.patch.object(app.soar_client, "get", side_effect=AssertionError("SOAR REST call"))
+    mocker.patch.object(app.soar_client, "post", side_effect=AssertionError("SOAR REST call"))
     monkeypatch.setitem(
         sys.modules,
         "es_poll_api",
@@ -107,9 +101,7 @@ def poll_runtime(monkeypatch, mocker):
         context.events.append("upload")
         assert path.is_file()
         if target.attachment_id == context.reject_upload:
-            raise AttachmentUploadError(
-                "Upload failed.", "unavailable", target.attachment_id, 503
-            )
+            raise AttachmentUploadError("Upload failed.", "unavailable", target.attachment_id, 503)
         if target.file_name == "note.txt":
             assert path.read_bytes() == FILE_CONTENT
         return AttachmentUploadResult(
@@ -133,10 +125,7 @@ def poll_runtime(monkeypatch, mocker):
     context.helper = helper
 
     def create(_client, request):
-        assert (
-            str(request.url)
-            == ES_URL + "/servicesNS/nobody/missioncontrol/public/v2/findings"
-        )
+        assert str(request.url) == ES_URL + "/servicesNS/nobody/missioncontrol/public/v2/findings"
         assert request.headers["Authorization"] == "Bearer " + ES_TOKEN
         payload = json.loads(request.content)
         assert context.events.count("upload") == len(context.ids)
@@ -146,9 +135,7 @@ def poll_runtime(monkeypatch, mocker):
         uid = email_uid(payload)
         if uid == context.reject_finding:
             return httpx2.Response(503, text=ES_TOKEN)
-        return httpx2.Response(
-            201, json={"_time": "now", "finding_id": f"finding-{uid}"}
-        )
+        return httpx2.Response(201, json={"_time": "now", "finding_id": f"finding-{uid}"})
 
     mocker.patch.object(httpx2.Client, "send", autospec=True, side_effect=create)
     return context
@@ -164,9 +151,7 @@ def email_message(uid):
     message["To"] = "recipient@example.com"
     message["Subject"] = f"Reported mail {uid}"
     message.set_content("Reported email for investigation")
-    message.add_attachment(
-        FILE_CONTENT, maintype="text", subtype="plain", filename="note.txt"
-    )
+    message.add_attachment(FILE_CONTENT, maintype="text", subtype="plain", filename="note.txt")
     return message.as_string()
 
 
@@ -175,9 +160,7 @@ def result():
 
 
 @pytest.mark.parametrize("count", [0, 1, 3, 11])
-def test_imap_poll_uses_sdk_for_ordered_upload_create_and_link(
-    poll_runtime, count, caplog
-):
+def test_imap_poll_uses_sdk_for_ordered_upload_create_and_link(poll_runtime, count, caplog):
     context = poll_runtime
     context.helper._get_email_ids_to_process.return_value = (
         list(range(1, count + 1)),
@@ -210,9 +193,7 @@ def test_imap_poll_uses_sdk_for_ordered_upload_create_and_link(
     ]
     for index, payload in enumerate(sorted(context.payloads, key=email_uid)):
         email = payload["email"]
-        assert email["raw_email_link"].endswith(
-            "attachment_id=" + context.ids[index * 2]
-        )
+        assert email["raw_email_link"].endswith("attachment_id=" + context.ids[index * 2])
         assert [entry["filename"] for entry in email["attachments"]] == [
             f"email_{index + 1}.eml",
             "note.txt",
@@ -244,9 +225,7 @@ def test_imap_poll_reports_partial_failures_without_linking_failed_inputs(
     assert summary["links_queued"] == (0 if reservation_fails else 3)
     if reservation_fails:
         context.bridge.associate_subject_attachments.assert_not_called()
-        assert all(
-            "attachments" not in payload["email"] for payload in context.payloads
-        )
+        assert all("attachments" not in payload["email"] for payload in context.payloads)
     else:
         context.bridge.associate_subject_attachments.assert_called_once_with(
             [
@@ -256,9 +235,9 @@ def test_imap_poll_reports_partial_failures_without_linking_failed_inputs(
         )
         assert [
             entry["filename"]
-            for entry in next(p for p in context.payloads if email_uid(p) == 1)[
-                "email"
-            ]["attachments"]
+            for entry in next(p for p in context.payloads if email_uid(p) == 1)["email"][
+                "attachments"
+            ]
         ] == ["email_1.eml"]
     assert context.state.get("ingest", {}).get("es_next_muid", 1) == 4
     assert all(not path.exists() for path in context.paths)
@@ -278,12 +257,8 @@ def test_failed_email_is_skipped_without_replaying_processed_mail(poll_runtime, 
     assert imap_app.on_es_poll(OnESPollParams())
     assert result().get_summary()["created"] == 24
     assert result().get_summary()["failed"] == 1
-    first_batch = (
-        list(range(1, 11)) if manner == "oldest first" else list(range(25, 15, -1))
-    )
-    failed_batch = (
-        list(range(11, 21)) if manner == "oldest first" else list(range(15, 5, -1))
-    )
+    first_batch = list(range(1, 11)) if manner == "oldest first" else list(range(25, 15, -1))
+    failed_batch = list(range(11, 21)) if manner == "oldest first" else list(range(15, 5, -1))
     sent = [email_uid(payload) for payload in context.payloads]
     assert sorted(sent[:10]) == sorted(first_batch)
     assert sorted(sent[10:20]) == sorted(failed_batch)
@@ -302,9 +277,7 @@ def test_failed_email_is_skipped_without_replaying_processed_mail(poll_runtime, 
     assert not context.state["ingest"].get("es_pending_email_uids")
 
 
-def test_checkpoint_consumes_legacy_retries_even_after_es_rejection(
-    poll_runtime, monkeypatch
-):
+def test_checkpoint_consumes_legacy_retries_even_after_es_rejection(poll_runtime, monkeypatch):
     context = poll_runtime
     state = imap_app.app.asset.ingest_state
     state.put_all({"es_next_muid": 100, "es_failed_muid_retries": {"1": 1, "2": 1}})
@@ -442,9 +415,7 @@ def test_all_failed_messages_advance_checkpoint(poll_runtime):
 
 def test_mailbox_listing_failure_does_not_advance_checkpoint(poll_runtime):
     context = poll_runtime
-    context.helper._get_email_ids_to_process.side_effect = RuntimeError(
-        "Synthetic listing failure"
-    )
+    context.helper._get_email_ids_to_process.side_effect = RuntimeError("Synthetic listing failure")
     before = imap_app.app.asset.ingest_state.get_all()
     assert not imap_app.on_es_poll(OnESPollParams())
     assert imap_app.app.asset.ingest_state.get_all() == before

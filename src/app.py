@@ -118,8 +118,7 @@ class _EmailParserLogFilter(Filter):
                 method, status = args[0], args[3]
                 if (
                     isinstance(method, str)
-                    and method
-                    in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
+                    and method in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
                     and type(status) is int
                     and 100 <= status <= 599
                 ):
@@ -172,9 +171,7 @@ def _email_failure_reason(error: Exception) -> str:
         }.get(status, "service_unavailable" if status >= 500 else "http_error")
         return f"HTTP {status} {reason} ({kind})"
     if isinstance(error, ValidationError):
-        issue = error.errors(
-            include_input=False, include_context=False, include_url=False
-        )[0]
+        issue = error.errors(include_input=False, include_context=False, include_url=False)[0]
         field = next(iter(issue["loc"]), "payload")
         if field not in {
             "rule_title",
@@ -340,9 +337,7 @@ class ParsedEmail:
         self.processor._del_tmp_dirs()
 
 
-def _build_vault_artifact(
-    vault: PhantomVault, file_data: dict, container_id: int
-) -> Artifact:
+def _build_vault_artifact(vault: PhantomVault, file_data: dict, container_id: int) -> Artifact:
     file_path = str(file_data["file_path"])
     file_name = str(file_data.get("file_name") or Path(file_path).name)
     vault_id = vault.add_attachment(
@@ -482,9 +477,7 @@ def _find_forwarded_attachment(
                 )
 
     for index, att in enumerate(outer_data.attachments):
-        if att.content and _is_forwarded_email_attachment(
-            att.filename, att.content_type
-        ):
+        if att.content and _is_forwarded_email_attachment(att.filename, att.content_type):
             return (
                 att.content,
                 att.filename,
@@ -498,9 +491,7 @@ def _find_forwarded_attachment(
     return None
 
 
-def _build_finding_from_email(
-    email_id: str, raw_email: str, outer_data: EmailData
-) -> Finding:
+def _build_finding_from_email(email_id: str, raw_email: str, outer_data: EmailData) -> Finding:
     """Build a Finding from an email, detecting forwarded-as-attachment phishing reports."""
     forwarded = _find_forwarded_attachment(outer_data, raw_email)
 
@@ -574,9 +565,7 @@ def _coerce_imap_literal(value) -> bytes | None:
     return json.dumps(value).encode("utf-8")
 
 
-def _parse_make_request_args(
-    field_name: str, raw_value: str | None
-) -> list[str | None]:
+def _parse_make_request_args(field_name: str, raw_value: str | None) -> list[str | None]:
     if not raw_value:
         return []
 
@@ -618,8 +607,7 @@ def _parse_make_request_body(
         if "args" not in value and "literal" not in value:
             if value:
                 raise ActionFailure(
-                    "Invalid body: JSON object must contain an 'args' list or "
-                    "a 'literal' value"
+                    "Invalid body: JSON object must contain an 'args' list or a 'literal' value"
                 )
             return [], None
         args = value.get("args")
@@ -627,9 +615,7 @@ def _parse_make_request_body(
             args = []
         if not isinstance(args, list):
             raise ActionFailure("Invalid body: args must be a JSON list")
-        return [_coerce_imap_arg(item) for item in args], _coerce_imap_literal(
-            value.get("literal")
-        )
+        return [_coerce_imap_arg(item) for item in args], _coerce_imap_literal(value.get("literal"))
 
     if isinstance(value, list):
         return [_coerce_imap_arg(item) for item in value], None
@@ -652,9 +638,7 @@ def _validate_unused_headers(raw_headers: str | None) -> None:
 
 def _parse_make_request_endpoint(endpoint: str) -> tuple[str, list[str | None]]:
     if endpoint.startswith(("http://", "https://")):
-        raise ActionFailure(
-            f"Invalid endpoint: {endpoint}. Use an IMAP command, not a URL."
-        )
+        raise ActionFailure(f"Invalid endpoint: {endpoint}. Use an IMAP command, not a URL.")
 
     parts = _split_imap_args("endpoint", endpoint)
     if not parts:
@@ -703,18 +687,14 @@ def _format_utc_date(date_str: str | None) -> str:
 def _build_forwarded_title(outer_data: EmailData, inner_data: EmailData) -> str:
     """Build the rule_title for a forwarded-as-attachment (.eml/.msg) finding."""
     reporter = _extract_address(outer_data.headers.from_address) or "Unknown sender"
-    original_sender = (
-        _extract_address(inner_data.headers.from_address) or "Unknown sender"
-    )
+    original_sender = _extract_address(inner_data.headers.from_address) or "Unknown sender"
     subject = inner_data.headers.subject
 
     if subject:
         title = f"{reporter} reported email from {original_sender} - {subject}"
     else:
         date_str = _format_utc_date(inner_data.headers.date)
-        title = (
-            f"{reporter} reported email from {original_sender} - No subject {date_str}"
-        )
+        title = f"{reporter} reported email from {original_sender} - No subject {date_str}"
 
     return title[:200]
 
@@ -802,9 +782,7 @@ def _build_direct_title(email_data: EmailData) -> str:
     return title[:200]
 
 
-def _build_direct_finding(
-    email_id: str, raw_email: str, email_data: EmailData
-) -> Finding:
+def _build_direct_finding(email_id: str, raw_email: str, email_data: EmailData) -> Finding:
     """Build a Finding from a regular (non-forwarded) email."""
     body_text = email_data.body.plain_text or email_data.body.html or ""
     email_headers = {k: v for k, v in email_data.to_dict()["headers"].items() if v}
@@ -1132,13 +1110,9 @@ class ImapHelper:
                     self.asset.username,
                     access_token,
                 )
-                result, _ = self._imap_conn.authenticate(
-                    "XOAUTH2", lambda _: auth_string
-                )
+                result, _ = self._imap_conn.authenticate("XOAUTH2", lambda _: auth_string)
             else:
-                result, _ = self._imap_conn.login(
-                    self.asset.username, self.asset.password
-                )
+                result, _ = self._imap_conn.login(self.asset.username, self.asset.password)
         except PollingError:
             raise
         except AuthorizationRequiredError:
@@ -1192,17 +1166,13 @@ class ImapHelper:
         try:
             result, _ = self._imap_conn.list()
         except Exception as e:
-            raise Exception(
-                IMAP_GENERAL_ERROR_MESSAGE.format(IMAP_ERROR_LISTING_FOLDERS, e)
-            ) from e
+            raise Exception(IMAP_GENERAL_ERROR_MESSAGE.format(IMAP_ERROR_LISTING_FOLDERS, e)) from e
 
         logger.info(IMAP_GOT_LIST_FOLDERS)
 
         self._folder_name = self.asset.folder
         try:
-            result, _ = self._imap_conn.select(
-                _quote_mailbox(self._folder_name), read_only
-            )
+            result, _ = self._imap_conn.select(_quote_mailbox(self._folder_name), read_only)
         except Exception as e:
             if (
                 for_es_poll
@@ -1219,9 +1189,7 @@ class ImapHelper:
         if result != "OK":
             if for_es_poll:
                 raise PollingError("mailbox")
-            raise Exception(
-                IMAP_ERROR_SELECTING_FOLDER.format(folder=self._folder_name)
-            )
+            raise Exception(IMAP_ERROR_SELECTING_FOLDER.format(folder=self._folder_name))
 
         logger.info(IMAP_SELECTED_FOLDER.format(folder=self._folder_name))
         if for_es_poll:
@@ -1252,17 +1220,13 @@ class ImapHelper:
             logger.info(IMAP_SELECTED_FOLDER.format(folder=folder))
 
         try:
-            (result, data) = self._imap_conn.uid(
-                "fetch", muuid, "(INTERNALDATE RFC822)"
-            )
+            (result, data) = self._imap_conn.uid("fetch", muuid, "(INTERNALDATE RFC822)")
         except Exception as e:
             raise Exception(IMAP_FETCH_ID_FAILED.format(muuid=muuid, excep=e)) from e
 
         if result != "OK":
             raise Exception(
-                IMAP_FETCH_ID_FAILED_RESULT.format(
-                    muuid=muuid, result=result, data=data
-                )
+                IMAP_FETCH_ID_FAILED_RESULT.format(muuid=muuid, result=result, data=data)
             )
 
         if not data or not isinstance(data, list):
@@ -1309,9 +1273,7 @@ class ImapHelper:
             return uids[-max_emails:], uids[:-max_emails]
         return uids[:max_emails], []
 
-    def _parse_email(
-        self, email_id, email_data, data_time_info, asset, config=None
-    ) -> ParsedEmail:
+    def _parse_email(self, email_id, email_data, data_time_info, asset, config=None) -> ParsedEmail:
         """Parse an email and retain files until the caller vaults them."""
         epoch = int(time.mktime(datetime.now(tz=UTC).timetuple())) * 1000
 
@@ -1334,9 +1296,7 @@ class ImapHelper:
         else:
             config = dict(config)
 
-        config.setdefault(
-            "add_body_to_header_artifacts", asset.add_body_to_header_artifacts
-        )
+        config.setdefault("add_body_to_header_artifacts", asset.add_body_to_header_artifacts)
 
         context = ProcessEmailContext(
             soar=self.soar,
@@ -1442,9 +1402,7 @@ def test_connectivity(soar: SOARClient, asset: Asset) -> None:
 
 
 @app.on_poll()
-def on_poll(
-    params: OnPollParams, soar: SOARClient, asset: Asset
-) -> Iterator[Container | Artifact]:
+def on_poll(params: OnPollParams, soar: SOARClient, asset: Asset) -> Iterator[Container | Artifact]:
     """Poll for new emails and ingest as containers/artifacts"""
     helper = ImapHelper(soar, asset)
     helper._connect_to_server()
@@ -1454,9 +1412,7 @@ def on_poll(
 
     if is_poll_now:
         lower_id = 1
-        max_emails = (
-            params.container_count if params.container_count > 0 else asset.max_emails
-        )
+        max_emails = params.container_count if params.container_count > 0 else asset.max_emails
     else:
         is_first_run = state.get("first_run", True)
         lower_id = state.get("next_muid", 1)
@@ -1566,9 +1522,7 @@ def on_es_poll(
     lower_id = 1 if mailbox_changed else state.get("es_next_muid", 1)
 
     if is_poll_now:
-        max_emails = (
-            params.container_count if params.container_count > 0 else asset.max_emails
-        )
+        max_emails = params.container_count if params.container_count > 0 else asset.max_emails
     else:
         max_emails = asset.max_emails
 
@@ -1644,9 +1598,7 @@ def on_es_poll(
             state["es_next_muid"] = high_water
             state["es_failed_muid_retries"] = updated_retries
             if asset.ingest_manner == "latest first":
-                pending = sorted(
-                    set(pending_ids) | (set(new_email_ids) - processed_ids)
-                )
+                pending = sorted(set(pending_ids) | (set(new_email_ids) - processed_ids))
                 if pending:
                     state[pending_key] = pending
                 else:
@@ -1659,9 +1611,7 @@ def on_es_poll(
             yield finding
 
     if failed_ids:
-        soar.set_message(
-            f"Skipped {len(failed_ids)} email(s) after processing failures."
-        )
+        soar.set_message(f"Skipped {len(failed_ids)} email(s) after processing failures.")
 
 
 class ImapMakeRequestParams(MakeRequestParams):
@@ -1702,8 +1652,7 @@ class ImapMakeRequestParams(MakeRequestParams):
     )
     verify_ssl: bool | None = Param(
         description=(
-            "Not used for IMAP requests; SSL usage is controlled by the asset's "
-            "Use SSL setting."
+            "Not used for IMAP requests; SSL usage is controlled by the asset's Use SSL setting."
         ),
         required=False,
         default=None,
@@ -1726,9 +1675,7 @@ class ImapMakeRequestOutput(ActionOutput):
             "data": _decode_imap_response(data),
         }
         if untagged_responses:
-            response_body["untagged_responses"] = _decode_imap_response(
-                untagged_responses
-            )
+            response_body["untagged_responses"] = _decode_imap_response(untagged_responses)
 
         return cls(
             status_code=_imap_status_code(status),
@@ -1846,19 +1793,13 @@ class GetEmailOutput(ActionOutput):
     # Make all fields optional since not all emails have all headers
     message: str | None = None
     container_id: int | None = None
-    ARC_Authentication_Results: str | None = PydanticField(
-        None, alias="ARC-Authentication-Results"
-    )
-    ARC_Message_Signature: str | None = PydanticField(
-        None, alias="ARC-Message-Signature"
-    )
+    ARC_Authentication_Results: str | None = PydanticField(None, alias="ARC-Authentication-Results")
+    ARC_Message_Signature: str | None = PydanticField(None, alias="ARC-Message-Signature")
     ARC_Seal: str | None = PydanticField(None, alias="ARC-Seal")
     Accept_Language: str | None = PydanticField(
         None, example_values=["en-US"], alias="Accept-Language"
     )
-    Authentication_Results: str | None = PydanticField(
-        None, alias="Authentication-Results"
-    )
+    Authentication_Results: str | None = PydanticField(None, alias="Authentication-Results")
     CC: str | None = PydanticField(None, example_values=["User <test@xyz.com>"])
     Content_Language: str | None = PydanticField(
         None, example_values=["en-US"], alias="Content-Language"
@@ -1868,15 +1809,11 @@ class GetEmailOutput(ActionOutput):
     )
     Content_Type: str | None = PydanticField(
         None,
-        example_values=[
-            'multipart/alternative; boundary="00000000000082bcbd056d5b9c37"'
-        ],
+        example_values=['multipart/alternative; boundary="00000000000082bcbd056d5b9c37"'],
         alias="Content-Type",
     )
     DKIM_Signature: str | None = PydanticField(None, alias="DKIM-Signature")
-    Date: str | None = PydanticField(
-        None, example_values=["Tue, 29 May 2018 17:31:58 +0000"]
-    )
+    Date: str | None = PydanticField(None, example_values=["Tue, 29 May 2018 17:31:58 +0000"])
     Delivered_To: str | None = PydanticField(
         None, example_values=["test.user@hello.com"], alias="Delivered-To"
     )
@@ -1886,9 +1823,7 @@ class GetEmailOutput(ActionOutput):
         None, example_values=["The Test Team <test-noreply@hello.test.com>"]
     )
     In_Reply_To: str | None = PydanticField(None, alias="In-Reply-To")
-    MIME_Version: str | None = PydanticField(
-        None, example_values=["1.0"], alias="MIME-Version"
-    )
+    MIME_Version: str | None = PydanticField(None, example_values=["1.0"], alias="MIME-Version")
     Message_ID: str | None = PydanticField(
         None,
         example_values=[
@@ -1904,9 +1839,7 @@ class GetEmailOutput(ActionOutput):
         example_values=["The Test Team <test-noreply@hello.test.com>"],
         alias="Reply-To",
     )
-    Return_Path: str | None = PydanticField(
-        None, cef_types=["email"], alias="Return-Path"
-    )
+    Return_Path: str | None = PydanticField(None, cef_types=["email"], alias="Return-Path")
     Subject: str | None = PydanticField(None, example_values=["Test Email Subject"])
     Thread_Index: str | None = PydanticField(
         None, example_values=["AdZLNWgVDiTd5bCtTtyx3vkNcc0vtQ=="], alias="Thread-Index"
@@ -1920,16 +1853,10 @@ class GetEmailOutput(ActionOutput):
         None, example_values=["account7"], alias="X-Account-Key"
     )
     X_Gm_Message_State: str | None = PydanticField(None, alias="X-Gm-Message-State")
-    X_Google_DKIM_Signature: str | None = PydanticField(
-        None, alias="X-Google-DKIM-Signature"
-    )
-    X_Google_Id: str | None = PydanticField(
-        None, example_values=["194824"], alias="X-Google-Id"
-    )
+    X_Google_DKIM_Signature: str | None = PydanticField(None, alias="X-Google-DKIM-Signature")
+    X_Google_Id: str | None = PydanticField(None, example_values=["194824"], alias="X-Google-Id")
     X_Google_Smtp_Source: str | None = PydanticField(None, alias="X-Google-Smtp-Source")
-    X_Identity_Key: str | None = PydanticField(
-        None, example_values=["id1"], alias="X-Identity-Key"
-    )
+    X_Identity_Key: str | None = PydanticField(None, example_values=["id1"], alias="X-Identity-Key")
     X_MS_Exchange_Organization_AuthAs: str | None = PydanticField(
         None, example_values=["Internal"], alias="X-MS-Exchange-Organization-AuthAs"
     )
@@ -1966,9 +1893,7 @@ def get_email(params: GetEmailParams, soar: SOARClient, asset: Asset) -> GetEmai
     if params.id:
         helper._connect_to_server()
         folder = params.folder if params.folder else asset.folder
-        email_data, _data_time_info = helper._get_email_data(
-            params.id, folder, is_diff=True
-        )
+        email_data, _data_time_info = helper._get_email_data(params.id, folder, is_diff=True)
 
         folder_encoded = folder.encode()
         folder_hash = hashlib.sha256(folder_encoded)
@@ -2020,9 +1945,7 @@ def get_email(params: GetEmailParams, soar: SOARClient, asset: Asset) -> GetEmai
                 vault = PhantomVault(soar)
                 for file_data in parsed.files:
                     artifacts_to_save.append(
-                        _build_vault_artifact(
-                            vault, file_data, int(container_id)
-                        ).to_dict()
+                        _build_vault_artifact(vault, file_data, int(container_id)).to_dict()
                     )
                 if artifacts_to_save:
                     app.actions_manager.save_artifacts(artifacts_to_save)

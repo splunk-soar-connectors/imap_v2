@@ -67,9 +67,7 @@ def _asset(**overrides):
         ),
     ],
 )
-def test_basic_connectivity_reports_expected_failures(
-    mocker, password_config, expected_message
-):
+def test_basic_connectivity_reports_expected_failures(mocker, password_config, expected_message):
     asset = imap_app.Asset(
         server="mail.example.com", username="test-user", use_ssl=True, **password_config
     )
@@ -175,9 +173,7 @@ def test_get_email_is_not_read_only():
 
 @pytest.mark.parametrize("with_explicit_config", [False, True])
 @pytest.mark.parametrize("add_body_to_header_artifacts", [False, True])
-def test_parse_email_obeys_body_asset_setting(
-    with_explicit_config, add_body_to_header_artifacts
-):
+def test_parse_email_obeys_body_asset_setting(with_explicit_config, add_body_to_header_artifacts):
     body = "UNIQUE_BODY_REPRO_38515"
     email_data = (
         "From: sender@example.com\r\n"
@@ -203,9 +199,7 @@ def test_parse_email_obeys_body_asset_setting(
     parsed = helper._parse_email("1", email_data, None, asset, config=config)
     try:
         email_artifact = next(
-            artifact
-            for artifact in parsed.artifacts
-            if artifact.name == "Email Artifact"
+            artifact for artifact in parsed.artifacts if artifact.name == "Email Artifact"
         )
         if add_body_to_header_artifacts:
             assert email_artifact.cef["bodyPart1"] == body
@@ -217,9 +211,7 @@ def test_parse_email_obeys_body_asset_setting(
 
 def test_oldest_first_retry_does_not_reselect_later_successes():
     first_batch = imap_app._email_ids_for_poll([10, 11, 12], {}, "oldest first")
-    high_water, retry_counts, exhausted = imap_app._next_email_poll_state(
-        10, first_batch, [10], {}
-    )
+    high_water, retry_counts, exhausted = imap_app._next_email_poll_state(10, first_batch, [10], {})
     assert (high_water, retry_counts, exhausted) == (13, {"10": 1}, [])
 
     next_batch = imap_app._email_ids_for_poll([13], retry_counts, "oldest first")
@@ -429,9 +421,7 @@ def test_multiple_raw_rfc822_attachments_are_preserved_discretely():
     finding = imap_app._build_finding_from_email("42", raw_email, outer_data)
 
     raw_attachment_names = [
-        attachment.file_name
-        for attachment in finding.attachments
-        if attachment.is_raw_email
+        attachment.file_name for attachment in finding.attachments if attachment.is_raw_email
     ]
     assert raw_attachment_names == ["first.eml", "email_42.eml", "second.eml"]
 
@@ -490,9 +480,7 @@ def test_es_poll_setup_errors_have_safe_authentication_or_mailbox_code(mocker, f
 
     assert caught.value.polling_error_code == reason
     assert private not in str(caught.value)
-    assert ("credentials" if reason == "authentication" else "mailbox") in str(
-        caught.value
-    )
+    assert ("credentials" if reason == "authentication" else "mailbox") in str(caught.value)
 
 
 @pytest.mark.parametrize(

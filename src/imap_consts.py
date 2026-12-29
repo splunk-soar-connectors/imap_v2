@@ -22,7 +22,5 @@ IMAP_SELECTED_FOLDER = "Selected folder '{folder}'"
 IMAP_SUCCESS_CONNECTIVITY_TEST = "Connectivity test passed"
 IMAP_ERROR_CONNECTIVITY_TEST = "Connectivity test failed"
 IMAP_FETCH_ID_FAILED = "Fetch for uuid: {muuid} failed, reason: {excep}"
-IMAP_FETCH_ID_FAILED_RESULT = (
-    "Fetch for uuid: {muuid} failed, result: {result}, data: {data}"
-)
+IMAP_FETCH_ID_FAILED_RESULT = "Fetch for uuid: {muuid} failed, result: {result}, data: {data}"
 IMAP_GENERAL_ERROR_MESSAGE = "{}. Details: {}"
