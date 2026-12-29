@@ -30,7 +30,6 @@ from soar_sdk.params import OnESPollParams
 from src import app as imap_app
 from src.app import ImapHelper
 
-
 ES_URL = "https://es.example:8089"
 ES_TOKEN = "test-es-token-never-exposed"
 FILE_CONTENT = b"test-file-content-never-exposed"

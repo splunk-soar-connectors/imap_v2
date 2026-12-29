@@ -14,39 +14,38 @@
 import email
 import hashlib
 import imaplib
-import re
 import json
+import re
 import shlex
 import socket
 import ssl
 import time
 from collections.abc import Generator, Iterator
 from dataclasses import dataclass
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from email.header import decode_header, make_header
 from email.utils import getaddresses, parseaddr, parsedate_to_datetime
+from logging import DEBUG, Filter, LogRecord
+from logging import getLogger as get_standard_logger
 from pathlib import Path
-
-from pydantic import Field as PydanticField, ValidationError, field_validator
 
 from dateutil import tz
 from imapclient import imap_utf7
 from parse import parse
-from logging import DEBUG, Filter, LogRecord, getLogger as get_standard_logger
-
+from pydantic import Field as PydanticField
+from pydantic import ValidationError, field_validator
 from soar_sdk.abstract import SOARClient
 from soar_sdk.action_results import ActionOutput, OutputField
 from soar_sdk.app import App
 from soar_sdk.asset import AssetField, BaseAsset, FieldCategory
 from soar_sdk.auth import AuthorizationCodeFlow
 from soar_sdk.auth.client import (
-    SOARAssetOAuthClient,
     AuthorizationRequiredError,
+    SOARAssetOAuthClient,
     TokenRefreshError,
 )
 from soar_sdk.auth.models import OAuthConfig
-from soar_sdk.exceptions import ActionFailure
-from soar_sdk.exceptions import PollingError
+from soar_sdk.exceptions import ActionFailure, PollingError
 from soar_sdk.extras.email import EmailProcessor, ProcessEmailContext
 from soar_sdk.extras.email.email_data import EmailData, extract_email_data
 from soar_sdk.extras.email.utils import decode_uni_string, get_file_contains
